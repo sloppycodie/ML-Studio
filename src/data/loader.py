@@ -4,7 +4,7 @@ import pandas as pd
 
 def load_csv(file):
     try:
-        df = pd.read_csv(file)
+        df = pd.read_csv(file,sep=None,engine='python',encoding='utf-8-sig')
         return df
 
     except pd.errors.EmptyDataError:
