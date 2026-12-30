@@ -31,7 +31,25 @@ from src.preprocessing.function_transformer import apply_function_transformer
 from src.preprocessing.binning import apply_binning
 from src.preprocessing.column_transformer import build_column_transformer
 from src.preprocessing.pipeline_builder import build_pipeline
+import csv
+import io
 
+
+def load_csv(file):
+    """Read an uploaded CSV separated by ',' or ';'."""
+    file.seek(0)
+    content = file.read()
+    try:
+        text = content.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = content.decode("cp1252")
+    text = text.lstrip("\r\n")
+
+    def column_count(sep):
+        return len(next(csv.reader(io.StringIO(text), delimiter=sep), []))
+
+    sep = max((",", ";"), key=column_count)
+    return pd.read_csv(io.StringIO(text), sep=sep)
 
 # ==================================================
 # PAGE CONFIG + THEME (Graphite Flow)
@@ -437,10 +455,10 @@ with bar:
                 signature = (uploaded_file.name, uploaded_file.size)
                 if st.session_state.get("loaded_file_signature") != signature:
                     try:
-                        uploaded_file.seek(0)
-                        df_loaded = pd.read_csv(uploaded_file)
-                        uploaded_file.seek(0)
-                        report = process_dataset(uploaded_file)
+                        df_loaded = load_csv(uploaded_file)
+                        clean_file = io.BytesIO(df_loaded.to_csv(index=False).encode("utf-8"))
+                        clean_file.name = uploaded_file.name
+                        report = process_dataset(clean_file)
                         ss = st.session_state
                         ss.original_dataset = df_loaded.copy()
                         ss.working_dataset = df_loaded.copy()
